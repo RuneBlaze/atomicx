@@ -66,6 +66,40 @@ jobs:
           name: wheels-linux-gil
           path: dist
 
+  linux-gil-riscv64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: riscv64gc-unknown-linux-gnu
+          manylinux: 2_31
+          command: build
+          args: --release -o dist --find-interpreter
+      - name: Upload wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels-linux-gil-riscv64
+          path: dist
+
+  test-linux-riscv64:
+    needs:
+      - linux-gil-riscv64
+    runs-on: ubuntu-24.04-riscv
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheels-linux-gil-riscv64
+          path: dist
+      - name: Install wheel and run pytest
+        run: |
+          python3 -m venv .venv
+          . .venv/bin/activate
+          pip install --upgrade pip
+          pip install pytest dist/*.whl
+          pytest tests -q
+
   windows-gil:
     runs-on: windows-latest
     steps:
@@ -164,6 +198,7 @@ jobs:
     runs-on: ubuntu-latest
     needs:
       - linux-gil
+      - linux-gil-riscv64
       - macos-gil
       - windows-gil
       - linux-free-threaded
